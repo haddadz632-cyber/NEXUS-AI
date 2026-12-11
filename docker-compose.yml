@@ -1,0 +1,39 @@
+version: "3.9"
+
+services:
+  nexus:
+    build: .
+    container_name: nexus-ai
+    ports:
+      - "8000:8000"
+    environment:
+      NEXUS_ENVIRONMENT: production
+      NEXUS_JWT_SECRET: ${NEXUS_JWT_SECRET:-change-me-in-production-min-32-chars!!}
+      NEXUS_ADMIN_PASSWORD: ${NEXUS_ADMIN_PASSWORD:-nexus-admin}
+      NEXUS_LOG_LEVEL: INFO
+    volumes:
+      - nexus-data:/app/data
+    restart: unless-stopped
+
+  # optional PostgreSQL profile: `docker compose --profile postgres up`
+  postgres:
+    image: postgres:16-alpine
+    container_name: nexus-postgres
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_USER: nexus
+      POSTGRES_PASSWORD: nexus
+      POSTGRES_DB: nexus
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexus"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  nexus-data:
+  pg-data:
